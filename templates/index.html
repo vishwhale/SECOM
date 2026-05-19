@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SECOM | Semiconductor Defect Predictor</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <div class="logo-icon">S</div>
+            <span class="brand-text">SECOM</span>
+        </div>
+        <div class="nav-links">
+            <a href="#dashboard" class="nav-link active" data-section="dashboard">Dashboard</a>
+            <a href="#predict" class="nav-link" data-section="predict">Predict</a>
+            <a href="#results" class="nav-link" data-section="results">Results</a>
+            <a href="/docs" class="nav-link" target="_blank">API Docs</a>
+        </div>
+        <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+            <span class="theme-icon">&#9790;</span>
+        </button>
+    </nav>
+
+    <main class="container">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="section active">
+            <div class="section-header">
+                <h1>Semiconductor Manufacturing Quality Control</h1>
+                <p class="subtitle">AI-powered defect detection using 590 sensor measurements from the manufacturing line</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-samples">1,567</div>
+                    <div class="stat-label">Training Samples</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-features">590</div>
+                    <div class="stat-label">Sensor Features</div>
+                </div>
+                <div class="stat-card accent">
+                    <div class="stat-value" id="stat-model">--</div>
+                    <div class="stat-label">Best Model</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-f1">--</div>
+                    <div class="stat-label">F1 Score</div>
+                </div>
+            </div>
+
+            <div class="card-grid">
+                <div class="card">
+                    <h3>About SECOM</h3>
+                    <p>
+                        The SECOM dataset contains sensor measurements from a semiconductor manufacturing process.
+                        Each sample has 590 anonymized sensor readings, and the goal is to predict whether
+                        a manufactured unit will <strong>pass</strong> or <strong>fail</strong> quality control.
+                    </p>
+                    <div class="highlight-box">
+                        <strong>Key challenge:</strong> Extreme class imbalance &mdash; only ~6.7% of units are defective (104 out of 1,567).
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>ML Pipeline</h3>
+                    <ul class="pipeline-list">
+                        <li><span class="step-num">1</span> Data cleaning: remove high-missing, low-variance, and correlated features</li>
+                        <li><span class="step-num">2</span> Imputation with median values and standard scaling</li>
+                        <li><span class="step-num">3</span> SMOTE oversampling to address class imbalance</li>
+                        <li><span class="step-num">4</span> Train multiple models: Logistic Regression, Random Forest, Gradient Boosting, XGBoost</li>
+                        <li><span class="step-num">5</span> Select best model by F1 score on held-out test set</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Predict Section -->
+        <section id="predict" class="section">
+            <div class="section-header">
+                <h1>Run Prediction</h1>
+                <p class="subtitle">Submit sensor data for pass/fail prediction, or load a sample from the test set</p>
+            </div>
+
+            <div class="predict-container">
+                <div class="card predict-controls">
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="loadSample()">Load Random Sample</button>
+                        <button class="btn btn-secondary" onclick="clearInput()">Clear</button>
+                    </div>
+                    <div class="input-area">
+                        <label for="sensor-input">Sensor Data (JSON)</label>
+                        <textarea id="sensor-input" rows="12" placeholder='{"sensor_0": 3024.0, "sensor_1": 2538.5, ...}'></textarea>
+                    </div>
+                    <button class="btn btn-accent btn-full" onclick="runPrediction()">Predict</button>
+                </div>
+
+                <div class="card predict-result" id="result-card" style="display:none;">
+                    <div class="result-header">
+                        <div class="result-badge" id="result-badge">--</div>
+                        <div class="result-confidence">
+                            <span class="label">Confidence</span>
+                            <span class="value" id="result-confidence">--</span>
+                        </div>
+                    </div>
+                    <div class="probability-bars">
+                        <div class="prob-row">
+                            <span class="prob-label">Pass</span>
+                            <div class="prob-bar-bg">
+                                <div class="prob-bar pass-bar" id="pass-bar" style="width: 0%"></div>
+                            </div>
+                            <span class="prob-value" id="pass-prob">0%</span>
+                        </div>
+                        <div class="prob-row">
+                            <span class="prob-label">Fail</span>
+                            <div class="prob-bar-bg">
+                                <div class="prob-bar fail-bar" id="fail-bar" style="width: 0%"></div>
+                            </div>
+                            <span class="prob-value" id="fail-prob">0%</span>
+                        </div>
+                    </div>
+                    <div id="actual-label-row" class="actual-label-row" style="display:none;">
+                        <span class="label">Actual label:</span>
+                        <span class="value" id="actual-label">--</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="results" class="section">
+            <div class="section-header">
+                <h1>Training Results</h1>
+                <p class="subtitle">Comparison of all trained models on the held-out test set</p>
+            </div>
+
+            <div id="results-content">
+                <div class="loading-placeholder">Loading training results...</div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>SECOM Semiconductor Defect Predictor &mdash; Built with scikit-learn, XGBoost, and FastAPI</p>
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
